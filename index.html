@@ -69,6 +69,7 @@ const POINTS_PER_POWERUP = 10;
 let canvas, ctx, gameInterval, snake = [], direction = { x: 1, y: 0 }, nextDirection = { x: 1, y: 0 };
 let food = null, powerup = null, score = 0, highScore = localStorage.getItem('snakeHighScore') || 0;
 let gameSpeed = INITIAL_SPEED, isGameOver = false, isRunning = false;
+let touchStartX = 0, touchStartY = 0, touchStartTime = 0;
 
 document.addEventListener('DOMContentLoaded', () => {
     canvas = document.getElementById('gameCanvas');
@@ -76,6 +77,9 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('highScore').textContent = highScore;
     document.getElementById('startBtn').addEventListener('click', startGame);
     document.addEventListener('keydown', handleInput);
+    canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
+    canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+    canvas.addEventListener('touchend', handleTouchEnd, { passive: false });
     drawGame();
 });
 
@@ -146,6 +150,37 @@ function handleInput(e) {
         case 'ArrowDown': if (direction.y === 0) nextDirection = { x: 0, y: 1 }; break;
         case 'ArrowLeft': if (direction.x === 0) nextDirection = { x: -1, y: 0 }; break;
         case 'ArrowRight': if (direction.x === 0) nextDirection = { x: 1, y: 0 }; break;
+    }
+}
+
+function handleTouchStart(e) {
+    e.preventDefault();
+    const touch = e.touches[0];
+    touchStartX = touch.clientX;
+    touchStartY = touch.clientY;
+    touchStartTime = Date.now();
+}
+
+function handleTouchMove(e) {
+    e.preventDefault();
+}
+
+function handleTouchEnd(e) {
+    e.preventDefault();
+    if (!isRunning || isGameOver) return;
+    const touch = e.changedTouches[0];
+    const deltaX = touch.clientX - touchStartX;
+    const deltaY = touch.clientY - touchStartY;
+    const absDeltaX = Math.abs(deltaX);
+    const absDeltaY = Math.abs(deltaY);
+    const minSwipe = 30;
+    if (absDeltaX < minSwipe && absDeltaY < minSwipe) return;
+    if (absDeltaX > absDeltaY) {
+        if (deltaX > 0 && direction.x === 0) nextDirection = { x: 1, y: 0 };
+        else if (deltaX < 0 && direction.x === 0) nextDirection = { x: -1, y: 0 };
+    } else {
+        if (deltaY > 0 && direction.y === 0) nextDirection = { x: 0, y: 1 };
+        else if (deltaY < 0 && direction.y === 0) nextDirection = { x: 0, y: -1 };
     }
 }
 
